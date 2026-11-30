@@ -5,19 +5,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser
 
 from .serializers import (
-    ChatRequestSerializer,
     ChatUploadSerializer,
     SendMessageSerializer,
 )
 
-from response_generator import (
-    load_profiles,
-    generate_response,
-    generate_persona_response,
-)
-from memory import initialize_database, load_history, get_user_messages
+from response_generator import generate_persona_response
+
 from vector_memory import (
-    sync_memories,
     save_embedding,
     delete_persona_memories,
 )
@@ -37,44 +31,6 @@ from personality_analyzer import analyze_participant
 from collections import defaultdict
 
 logger = logging.getLogger(__name__)
-
-
-@api_view(["POST"])
-def chat_message(request):
-    serializer = ChatRequestSerializer(data=request.data)
-
-    serializer.is_valid(raise_exception=True)
-
-    participant = serializer.validated_data["participant"]
-    message = serializer.validated_data["message"]
-
-    profiles = load_profiles()
-
-    if participant not in profiles:
-        return Response(
-            {"error": "Participant not found!"}, status=status.HTTP_400_BAD_REQUEST
-        )
-
-    initialize_database()
-
-    try:
-        history = load_history(participant)
-
-        # keep semantic memory synchronised
-        stored_messages = get_user_messages(participant)
-        sync_memories(stored_messages, participant)
-
-        reply = generate_response(
-            sender=participant, user_message=message, profiles=profiles, history=history
-        )
-    except Exception:
-        logger.exception("Chat response generation failed!")
-        return Response(
-            {"error": "Unable to generate response, please try again."},
-            status=status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
-
-    return Response({"participant": participant, "reply": reply})
 
 
 @api_view(["GET"])
