@@ -16,7 +16,11 @@ from response_generator import (
     generate_persona_response,
 )
 from memory import initialize_database, load_history, get_user_messages
-from vector_memory import sync_memories, search_semantic_memory, save_embedding
+from vector_memory import (
+    sync_memories,
+    save_embedding,
+    delete_persona_memories,
+)
 
 from .models import Persona, ChatImport, ChatMessage
 from pathlib import Path
@@ -24,6 +28,7 @@ from pathlib import Path
 import logging
 
 from django.db import transaction
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 
 from chat_parser import parse_chat_text
@@ -258,3 +263,62 @@ def chat_view(request):
 
     # return response
     return Response({"persona_id": persona.id, "reply": reply})
+
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def delete_persona(request, persona_id):
+    persona = get_object_or_404(Persona, id=persona_id, chat_import__user=request.user)
+    try:
+        delete_persona_memories(persona_id)
+    except Exception:
+        logger.exception("Failed to delete memories for persona %s", persona.id)
+        return Response(
+            {"error": "Unable to delete persona memories, please try again."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    persona.delete()
+
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_imports(request):
+    imports = (
+        ChatImport.objects.filter(user=request.user)
+        .annotate(persona_count=Count("personas"))
+        .order_by("-uploaded_at")
+    )
+    data = [
+        {
+            "id": chat_import.id,
+            "original_filename": chat_import.original_filename,
+            "uploaded_at": chat_import.uploaded_at,
+            "persona_count": chat_import.persona_count,
+        }
+        for chat_import in imports
+    ]
+    return Response({"imports": data})
+
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def delete_import(request, import_id):
+    chat_import = get_object_or_404(ChatImport, id=import_id, user=request.user)
+
+    persona_ids = list(chat_import.personas.values_list("id", flat=True))
+
+    try:
+        for persona_id in persona_ids:
+            delete_persona_memories(persona_id)
+    except Exception:
+        logger.exception("Failed to delete memories for import %s", import_id)
+
+        return Response(
+            {"error": "Unable to delete import memories. Please try again."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    chat_import.delete()
+
+    return Response(status=status.HTTP_204_NO_CONTENT)

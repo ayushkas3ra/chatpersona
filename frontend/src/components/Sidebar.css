@@ -84,3 +84,35 @@
   outline: 2px solid #a5a5ff;
   outline-offset: 3px;
 }
+
+.participant-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.participant-row .participant {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.delete-persona-button {
+  padding: 8px;
+  border: 1px solid #7f1d1d;
+  border-radius: 8px;
+  background: transparent;
+  color: #f87171;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.delete-persona-button:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.delete-persona-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

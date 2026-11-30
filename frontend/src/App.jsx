@@ -1,16 +1,17 @@
 import './App.css'
 import { useState, useEffect } from 'react'
 
-import Sidebar from './components/Sidebar'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
 import { getCurrentUser, logout } from './services/authApi'
 
-import ChatUpload from './components/ChatUpload'
-import { getPersonas } from './services/personaApi'
+import { getPersonas, deletePersona } from './services/personaApi'
 
 import ChatWindow from './components/ChatWindow'
+import Sidebar from './components/Sidebar'
+import ImportManager from './components/ImportManager'
+import ChatUpload from './components/ChatUpload'
 
 export default function App() {
   const [selectedPersonaId, setSelectedPersonaId] = useState(null)
@@ -24,6 +25,9 @@ export default function App() {
   const [personas, setPersonas] = useState([])
   const [personasLoading, setPersonasLoading] = useState(false)
   const [personasError, setPersonasError] = useState('')
+
+  const [deletingPersonaId, setDeletePersonaId] = useState(null)
+  const [activeView, setActiveView] = useState('upload')
 
   const selectedPersona = personas.find(
     (persona) => persona.id === selectedPersonaId
@@ -85,6 +89,33 @@ export default function App() {
     }
   }
 
+  async function handleDeletePersona(personaId) {
+    if (deletingPersonaId !== null || personasLoading) return
+
+    setDeletePersonaId(personaId)
+    setPersonasError('')
+
+    try {
+      await deletePersona(personaId)
+
+      setPersonas((previous) =>
+        previous.filter((persona) => persona.id != personaId)
+      )
+
+      setSelectedPersonaId((previous) =>
+        previous == personaId ? null : previous
+      )
+
+      if (selectedPersonaId === personaId) {
+        setActiveView('upload')
+      }
+    } catch (err) {
+      setPersonasError(err.message)
+    } finally {
+      setDeletePersonaId(null)
+    }
+  }
+
   async function checkSession() {
     setLoading(true)
     setError('')
@@ -128,9 +159,31 @@ export default function App() {
       setSelectedPersonaId(null)
       setPersonas([])
       showLogin()
+      setActiveView('upload')
     } catch (err) {
       setError(err.message)
     }
+  }
+
+  function handleSelectPersona(personaId) {
+    setSelectedPersonaId(personaId)
+    setActiveView('chat')
+  }
+
+  function handleShowUpload() {
+    setSelectedPersonaId(null)
+    setActiveView('upload')
+  }
+
+  function handleShowImports() {
+    setSelectedPersonaId(null)
+    setActiveView('imports')
+  }
+
+  function handleImportDeleted(importId) {
+    setPersonas((previous) =>
+      previous.filter((persona) => persona.chat_import_id !== importId)
+    )
   }
 
   if (loading) {
@@ -165,14 +218,21 @@ export default function App() {
       <Sidebar
         personas={personas}
         selectedPersonaId={selectedPersonaId}
-        onSelectPersona={setSelectedPersonaId}
+        onSelectPersona={handleSelectPersona}
+        onShowUpload={handleShowUpload}
+        onShowImports={handleShowImports}
+        onDeletePersona={handleDeletePersona}
+        deletingPersonaId={deletingPersonaId}
+        personasLoading={personasLoading}
       />
 
       <main className="chat-container">
         <header className="user-header">
           <span>Welcome, {user.username}</span>
 
-          <button onClick={handleLogout}>Logout</button>
+          <button onClick={handleLogout} disabled={deletingPersonaId != null}>
+            Logout
+          </button>
         </header>
 
         {error && <p role="alert">{error}</p>}
@@ -181,10 +241,12 @@ export default function App() {
 
         {personasLoading && <p>Loading personas...</p>}
 
-        {!selectedPersona ? (
-          <ChatUpload onUploadSuccess={handleUploadSuccess} />
-        ) : (
+        {activeView === 'imports' ? (
+          <ImportManager onImportDeleted={handleImportDeleted} />
+        ) : activeView === 'chat' && selectedPersona ? (
           <ChatWindow key={selectedPersona.id} persona={selectedPersona} />
+        ) : (
+          <ChatUpload onUploadSuccess={handleUploadSuccess} />
         )}
       </main>
     </div>

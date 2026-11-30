@@ -16,3 +16,9 @@ export async function getPersonas() {
 
   return data.personas
 }
+
+export async function deletePersona(personaid) {
+  return apiRequest(`/personas/${personaid}`, {
+    method: 'DELETE',
+  })
+}
