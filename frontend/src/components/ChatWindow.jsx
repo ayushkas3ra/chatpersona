@@ -1,7 +1,11 @@
 import './ChatWindow.css'
 import MessageBubble from './MessageBubble'
 import { useState, useEffect, useRef } from 'react'
-import { sendChatMessage, getChatHistory } from '../services/chatApi'
+import {
+  sendChatMessage,
+  getChatHistory,
+  clearChatHistory,
+} from '../services/chatApi'
 
 export default function ChatWindow({ persona }) {
   const [messages, setMessages] = useState([])
@@ -9,6 +13,7 @@ export default function ChatWindow({ persona }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [historyLoading, setHistoryLoading] = useState(true)
+  const [clearingHistory, setClearingHistory] = useState(false)
 
   const messageListRef = useRef(null)
   const personaId = persona.id
@@ -64,7 +69,7 @@ export default function ChatWindow({ persona }) {
 
     const messageText = input.trim()
 
-    if (!messageText || loading || historyLoading) return
+    if (!messageText || loading || historyLoading || clearingHistory) return
 
     const newMessage = {
       id: crypto.randomUUID(),
@@ -101,11 +106,52 @@ export default function ChatWindow({ persona }) {
     }
   }
 
+  async function handleClearHistory() {
+    if (loading || historyLoading || clearingHistory) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      'Clear conversation history?\n\n' +
+        'All messages and semantic memories will be deleted.\n\n' +
+        'The personality profile will remain unchanged.\n\n' +
+        'This action cannot be undone.'
+    )
+
+    if (!confirmed) return
+
+    setClearingHistory(true)
+    setError('')
+
+    try {
+      await clearChatHistory(personaId)
+
+      setMessages([])
+      setInput('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setClearingHistory(false)
+    }
+  }
+
   return (
     <div className="chat-window">
       <header className="chat-header">
-        <h2>{persona.participant_name}</h2>
-        <small>AI-generated style simulation, not the actual person</small>
+        <div className="chat-header-info">
+          <h2>{persona.participant_name}</h2>
+
+          <small>AI-generated style simulation, not the actual person</small>
+        </div>
+
+        <button
+          type="button"
+          className="clear-history-button"
+          onClick={handleClearHistory}
+          disabled={loading || historyLoading || clearingHistory}
+        >
+          {clearingHistory ? 'Clearing...' : 'Clear history'}
+        </button>
       </header>
 
       <div className="message-list" ref={messageListRef}>
@@ -115,6 +161,13 @@ export default function ChatWindow({ persona }) {
           messages.map((message) => (
             <MessageBubble key={message.id} message={message} />
           ))
+        )}
+
+        {!historyLoading && messages.length === 0 && !error && (
+          <div className="empty-conversation">
+            <h3>No messages yet</h3>
+            <p>Start a new conversation.</p>
+          </div>
         )}
 
         {loading && <p>ChatPersona is thinking...</p>}
@@ -132,14 +185,16 @@ export default function ChatWindow({ persona }) {
           placeholder="Type a message..."
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          disabled={loading || historyLoading}
+          disabled={loading || historyLoading || clearingHistory}
           maxLength={4000}
           aria-label="Chat message"
         />
 
         <button
           type="submit"
-          disabled={loading || historyLoading || !input.trim()}
+          disabled={
+            loading || historyLoading || clearingHistory || !input.trim()
+          }
         >
           {loading ? 'Sending...' : 'Send'}
         </button>

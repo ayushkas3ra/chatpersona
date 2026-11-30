@@ -61,3 +61,44 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.chat-header-info {
+  min-width: 0;
+}
+
+.clear-history-button {
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid #7f1d1d;
+  border-radius: 8px;
+  color: #f87171;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.clear-history-button:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.clear-history-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.empty-conversation {
+  text-align: center;
+  color: #9ca3af;
+  padding: 40px 16px;
+}
+
+.empty-conversation h3 {
+  margin-bottom: 8px;
+}

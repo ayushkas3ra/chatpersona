@@ -322,3 +322,25 @@ def delete_import(request, import_id):
     chat_import.delete()
 
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def clear_persona_history(request, persona_id):
+
+    persona = get_object_or_404(Persona, id=persona_id, chat_import__user=request.user)
+
+    try:
+        delete_persona_memories(persona.id)
+
+    except Exception:
+        logger.exception("Failed to clear memories for persona %s", persona.id)
+
+        return Response(
+            {"error": "Unable to clear persona memories."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    persona.messages.all().delete()
+
+    return Response(status=status.HTTP_204_NO_CONTENT)

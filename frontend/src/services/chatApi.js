@@ -20,3 +20,9 @@ export async function getChatHistory(personaId) {
 
   return data.messages
 }
+
+export async function clearChatHistory(personaId) {
+  return apiRequest(`/personas/${personaId}/history/`, {
+    method: 'DELETE',
+  })
+}
