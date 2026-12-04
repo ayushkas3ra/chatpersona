@@ -1,6 +1,4 @@
-import json
 import re
-from pathlib import Path
 from collections import Counter
 
 #common words
@@ -80,45 +78,3 @@ def analyze_participant(messages):
         "top_words":word_frequency.most_common(10)
     }
     return profile
-
-#analyzing chat
-def analyze_chat(file_path):
-    with open(file_path, "r", encoding="utf-8") as file:
-        messages = json.load(file)
-
-    participants = {}
-
-    #grouping messages by sender
-    for message in messages:
-        sender = message["sender"]
-        if sender not in participants:
-                participants[sender] = []
-        participants[sender].append(message)
-
-    #analyze every participant
-    profiles = {}
-    for sender, sender_message in participants.items():
-        profiles[sender] = analyze_participant(
-            sender_message
-        )
-    return profiles
-
-if __name__ == "__main__":
-    input_file = Path("../data/parsed_chat.json")
-    output_file = Path("../data/personality_profiles.json")
-    profiles = analyze_chat(input_file)
-    print("\nChatPersona - Style analysis")
-    print("="*40)
-    for sender, profile in profiles.items():
-        print("\n Partifipant: ",sender)
-        for key, value in profile.items():
-            print(f"{key}:{value}")
-
-    with open(output_file, "w", encoding="utf-8") as file:
-        json.dump(
-            profiles,
-            file,
-            indent=4,
-            ensure_ascii=False
-        )
-    print("Profile saved successfully.")

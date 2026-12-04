@@ -104,7 +104,11 @@ class ChatAPITests(TestCase):
             content_type="text/plain",
         )
 
-        response = self.client.post("/api/uploads/", {"file": file}, format="multipart")
+        response = self.client.post(
+            "/api/uploads/",
+            {"file": file, "consent": "true"},
+            format="multipart",
+        )
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["message_count"], 3)
@@ -126,9 +130,26 @@ class ChatAPITests(TestCase):
             "invalid.txt", b"\xff\xfe\xfa", content_type="text/plain"
         )
 
-        response = self.client.post("/api/uploads/", {"file": file}, format="multipart")
+        response = self.client.post(
+            "/api/uploads/",
+            {"file": file, "consent": "true"},
+            format="multipart",
+        )
 
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(ChatImport.objects.count(), 0)
+
+    def test_upload_rejects_empty_file(self):
+        file = SimpleUploadedFile("empty.txt", b" \n\t", content_type="text/plain")
+
+        response = self.client.post(
+            "/api/uploads/",
+            {"file": file, "consent": "true"},
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["file"][0], "File cannot be empty.")
         self.assertEqual(ChatImport.objects.count(), 0)
 
     def test_upload_generates_personality_profiles(self):
@@ -142,7 +163,11 @@ class ChatAPITests(TestCase):
             content_type="text/plain",
         )
 
-        response = self.client.post("/api/uploads/", {"file": file}, format="multipart")
+        response = self.client.post(
+            "/api/uploads/",
+            {"file": file, "consent": "true"},
+            format="multipart",
+        )
 
         self.assertEqual(response.status_code, 201)
 

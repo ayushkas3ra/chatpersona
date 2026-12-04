@@ -6,6 +6,17 @@ from pathlib import Path
 class ChatUploadSerializer(serializers.Serializer):
     file = serializers.FileField()
 
+    consent = serializers.BooleanField(required=True)
+
+    def validate_consent(self, value):
+        if not value:
+            raise serializers.ValidationError(
+                "You must confirm that you have permission "
+                "to upload and analyze this conversation."
+            )
+
+        return value
+
     def validate_file(self, file):
         # check extension
         if Path(file.name).suffix.lower() != ".txt":
@@ -17,20 +28,23 @@ class ChatUploadSerializer(serializers.Serializer):
         if file.size > 5 * 1024 * 1024:
             raise serializers.ValidationError("File must be smaller than 5MB")
 
-        # check encoding
-        try:
-            file.seek(0)
-            content = file.read().decode("utf-8-sig")
-        except UnicodeDecodeError:
-            raise serializers.ValidationError("File must contain UTF-8 text.")
-        finally:
-            file.seek(0)  # moving file pointer to the start
-
-        # check if file is empty
-        if not content.strip():
-            raise serializers.ValidationError("File cannot be empty.")
-
         return file
+
+    def validate(self, attrs):
+        uploaded_file = attrs["file"]
+        try:
+            uploaded_file.seek(0)
+            content = uploaded_file.read().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise serializers.ValidationError(
+                {"file": "File must contain UTF-8 text."}
+            )
+
+        if not content.strip():
+            raise serializers.ValidationError({"file": "File cannot be empty."})
+
+        attrs["content"] = content
+        return attrs
 
 
 # validating send message

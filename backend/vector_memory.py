@@ -2,6 +2,8 @@ import chromadb
 import ollama
 from pathlib import Path
 
+from chat.models import ChatMessage
+
 # dynamic path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -18,6 +20,7 @@ def get_embedding(message, model=EMBEDDING_MODEL):
     response = ollama.embed(model=model, input=message)
     return response["embeddings"][0]
 
+
 def save_embedding(message_id, message, persona_id):
     embedding = get_embedding(message)
 
@@ -29,17 +32,58 @@ def save_embedding(message_id, message, persona_id):
     )
 
 
+def extract_message_id(embedding_id, persona_id):
+    prefix = f"persona:{persona_id}:message:"
+
+    if not embedding_id.startswith(prefix):
+        return None
+
+    try:
+        message_id = int(embedding_id[len(prefix) :])
+
+        if message_id <= 0:
+            return None
+
+        return message_id
+
+    except ValueError:
+        return None
+
+
 def search_semantic_memory(question, persona_id, n_results=3):
     question_embedding = get_embedding(question)
 
     results = collection.query(
         query_embeddings=[question_embedding],
         n_results=n_results,
-        where={"persona_id": persona_id},
-        include=["documents"],
+        where={"persona_id": int(persona_id)},
+        include=[],
     )
 
-    return results["documents"][0]
+    embedding_ids = results["ids"][0]
+
+    message_ids = []
+
+    for embedding_id in embedding_ids:
+        message_id = extract_message_id(embedding_id, persona_id)
+
+        if message_id is not None:
+            message_ids.append(message_id)
+
+    if not message_ids:
+        return []
+
+    messages = ChatMessage.objects.filter(
+        id__in=message_ids, persona_id=persona_id, role="user"
+    ).values_list("id", "content")
+
+    message_map = dict(messages)
+
+    return [
+        message_map[message_id]
+        for message_id in message_ids
+        if message_id in message_map
+    ]
 
 
 def delete_persona_memories(persona_id):

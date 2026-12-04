@@ -31,7 +31,7 @@ export default function Sidebar({
       <button
         type="button"
         className="import-button"
-        onClick={() => onSelectPersona(null)}
+        onClick={onShowUpload}
         disabled={isDeleting}
       >
         + Import chat

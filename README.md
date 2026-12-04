@@ -1,0 +1,119 @@
+# ChatPersona
+
+ChatPersona is a local portfolio demo that builds communication-style personas from WhatsApp `.txt` exports and lets an authenticated user chat with AI-generated simulations. It does not recreate or represent the real participants.
+
+## Features
+
+- Session-based registration, login and logout with CSRF protection.
+- Upload and parse WhatsApp text exports (up to 5 MB) after confirming participant consent.
+- Create a communication profile for each participant.
+- Chat with a persona, view and clear history, and manage or delete personas and imports.
+- Retrieve persona-scoped semantic memories to provide context for replies.
+
+## Technology and architecture
+
+- **Frontend:** React, JavaScript, Vite and external CSS.
+- **Backend:** Django REST Framework and Django session authentication.
+- **Storage:** SQLite for accounts, imports, personas and chat history; ChromaDB for local semantic memory.
+- **AI:** Ollama for chat responses and embeddings.
+
+The Vite development server proxies `/api` requests to Django at `http://127.0.0.1:8000`. Django's API is under `/api/`, with authentication routes under `/api/auth/`. SQLite is stored at `backend/db.sqlite3`; ChromaDB data is stored at `data/chroma_db/`.
+
+## Prerequisites
+
+Install Python, Node.js/npm and Ollama. This project was checked in an environment using Python 3.14.7, Node.js 24.20.0, npm 11.5.2 and Ollama 0.40.19; compatible versions may also work.
+
+## Ollama models
+
+The embedding model is fixed in the backend as `nomic-embed-text`. Chat generation uses the model tag set in `OLLAMA_MODEL`; the source does not define a default. The recommended chat model is `qwen3:1.7b`. `llama3.2:3b` is an optional alternative:
+
+```powershell
+ollama pull nomic-embed-text
+ollama pull qwen3:1.7b
+```
+
+For the optional alternative:
+
+```powershell
+ollama pull llama3.2:3b
+```
+
+Start the Ollama application/service before using chat features. If it is not already running, `ollama serve` starts it. To use another chat model, pull that model and set `OLLAMA_MODEL` to its exact Ollama tag.
+
+## Backend setup
+
+From the repository root in PowerShell:
+
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edit `backend/.env` and replace the example `DJANGO_SECRET_KEY` with a randomly generated local key. For example, from `backend/`:
+
+```powershell
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+`DJANGO_DEBUG=True` in the example is for local development only. Do not expose a debug server or use the example key outside a local environment. `DJANGO_DEBUG` defaults to `False` if omitted. `OLLAMA_MODEL` must name a model that is available to the local Ollama service.
+
+## Database setup
+
+Run these commands from `backend/` after installing the requirements and configuring `.env`:
+
+```powershell
+python manage.py check
+python manage.py migrate
+```
+
+## Run the application
+
+In one terminal, from `backend/`:
+
+```powershell
+python manage.py runserver 8000
+```
+
+In a second terminal, from the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite (normally `http://localhost:5173`). Keep Django and Ollama running while using the app.
+
+## Tests and frontend checks
+
+From `backend/`, run the backend system check and complete test suite:
+
+```powershell
+python manage.py check
+python manage.py test
+```
+
+From `frontend/`, run ESLint and create a production build:
+
+```powershell
+npm run lint
+npm run build
+```
+
+The frontend currently has no separate automated test script.
+
+## Privacy, consent and AI limitations
+
+Only upload a conversation when you have permission to process it. The consent checkbox records the uploader's confirmation; it does not independently verify other participants' permission. Uploaded text is parsed to create profiles; the original export is not saved as an uploaded file. The database retains import metadata, consent details, profiles and chat history. User chat messages are also stored in local ChromaDB for semantic retrieval.
+
+Persona responses are AI-generated simulations and can be inaccurate or produce unsupported statements. They are not the real participants and should not be used to infer facts about them. Data is stored locally in the configured SQLite and ChromaDB paths; deleting a record in the app is not a substitute for checking backups or other copies.
+
+## Known limitations and status
+
+- The importer supports WhatsApp `.txt` exports only and has a 5 MB limit; variations in export formatting may not parse.
+- The app expects a local Ollama service and downloaded models.
+- SQLite and local ChromaDB suit a small demo, not a multi-user production deployment.
+- This repository is a development/portfolio project. No production deployment is documented or verified.

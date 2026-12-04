@@ -34,12 +34,7 @@ export default function App() {
   )
 
   useEffect(() => {
-    if (!user) {
-      setPersonas([])
-      setPersonasError('')
-      setPersonasLoading(false)
-      return
-    }
+    if (!user) return
 
     let cancelled = false
 
@@ -158,6 +153,8 @@ export default function App() {
       setUser(null)
       setSelectedPersonaId(null)
       setPersonas([])
+      setPersonasError('')
+      setPersonasLoading(false)
       showLogin()
       setActiveView('upload')
     } catch (err) {
