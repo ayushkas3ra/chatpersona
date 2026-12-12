@@ -1,6 +1,4 @@
 import re
-import json
-from pathlib import Path
 
 
 def parse_chat_text(text):
@@ -27,22 +25,3 @@ def parse_chat_text(text):
             messages[-1]["message"] += "\n" + line
 
     return messages
-
-
-def parse_chat(file_path):
-    with open(file_path, "r", encoding="utf-8-sig") as file:
-        return parse_chat_text(file)
-
-
-if __name__ == "__main__":
-    file_path = Path("../data/sample_chats/sample.txt")
-    chat_data = parse_chat(file_path)
-    print("\nCHAT PERSONA - PARSER OUTPUT")
-    print("-" * 40)
-    for msg in chat_data:
-        print(msg)
-    print("\nTotal messages:", len(chat_data))
-    with open("../data/parsed_chat.json", "w", encoding="utf-8") as file:
-        json.dump(chat_data, file, indent=4, ensure_ascii=False)
-
-    print("\nParsed data saved successfully!")

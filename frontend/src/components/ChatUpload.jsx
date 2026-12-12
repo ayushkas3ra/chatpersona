@@ -63,7 +63,7 @@ export default function ChatUpload({ onUploadSuccess }) {
     setLoading(true)
 
     try {
-      const result = await uploadChat(file)
+      const result = await uploadChat(file, consent)
 
       setSuccess(
         `Upload successful! ${result.personas.length} personas created.`
@@ -104,15 +104,17 @@ export default function ChatUpload({ onUploadSuccess }) {
           </p>
         )}
 
-        <label className="upload-consent">
+        <label>
           <input
             type="checkbox"
             checked={consent}
             onChange={(event) => setConsent(event.target.checked)}
             disabled={loading}
+            required
           />
-          I have permission from the participants to process this conversation
-          and create AI communication-style simulations.
+          I confirm that I have permission from the participants to upload and
+          analyze this conversation for AI-generated communication-style
+          simulations.
         </label>
 
         {error && (

@@ -1,6 +1,7 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 
 User = get_user_model()
 
@@ -8,6 +9,7 @@ User = get_user_model()
 class AuthenticationTests(TestCase):
 
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
 
     def test_user_registration(self):
@@ -75,6 +77,7 @@ class AuthenticationTests(TestCase):
 class CSRFSecurityTests(TestCase):
 
     def setUp(self):
+        cache.clear()
         self.client = APIClient(enforce_csrf_checks=True)
 
     def test_csrf_enpoint_sets_cookie(self):

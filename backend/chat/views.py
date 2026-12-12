@@ -5,30 +5,26 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser
 
 from .serializers import (
-    ChatRequestSerializer,
     ChatUploadSerializer,
     SendMessageSerializer,
 )
 
-from response_generator import (
-    load_profiles,
-    generate_response,
-    generate_persona_response,
-)
-from memory import initialize_database, load_history, get_user_messages
+from response_generator import generate_persona_response
+
 from vector_memory import (
-    sync_memories,
     save_embedding,
     delete_persona_memories,
 )
 
 from .models import Persona, ChatImport, ChatMessage
+from .quotas import reserve_daily_chat_quota
 from pathlib import Path
 
 import logging
 
-from django.db import transaction
-from django.db.models import Count
+from django.utils import timezone
+from django.db import OperationalError, transaction
+from django.db.models import Count, F
 from django.shortcuts import get_object_or_404
 
 from chat_parser import parse_chat_text
@@ -37,44 +33,6 @@ from personality_analyzer import analyze_participant
 from collections import defaultdict
 
 logger = logging.getLogger(__name__)
-
-
-@api_view(["POST"])
-def chat_message(request):
-    serializer = ChatRequestSerializer(data=request.data)
-
-    serializer.is_valid(raise_exception=True)
-
-    participant = serializer.validated_data["participant"]
-    message = serializer.validated_data["message"]
-
-    profiles = load_profiles()
-
-    if participant not in profiles:
-        return Response(
-            {"error": "Participant not found!"}, status=status.HTTP_400_BAD_REQUEST
-        )
-
-    initialize_database()
-
-    try:
-        history = load_history(participant)
-
-        # keep semantic memory synchronised
-        stored_messages = get_user_messages(participant)
-        sync_memories(stored_messages, participant)
-
-        reply = generate_response(
-            sender=participant, user_message=message, profiles=profiles, history=history
-        )
-    except Exception:
-        logger.exception("Chat response generation failed!")
-        return Response(
-            {"error": "Unable to generate response, please try again."},
-            status=status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
-
-    return Response({"participant": participant, "reply": reply})
 
 
 @api_view(["GET"])
@@ -149,11 +107,7 @@ def upload_chat(request):
     serializer.is_valid(raise_exception=True)
 
     uploaded_file = serializer.validated_data["file"]
-
-    uploaded_file.seek(0)
-
-    content = uploaded_file.read().decode(("utf-8-sig"))
-
+    content = serializer.validated_data["content"]
     messages = parse_chat_text(content)
 
     if not messages:
@@ -170,21 +124,27 @@ def upload_chat(request):
     for message in messages:
         messages_by_sender[message["sender"]].append(message)
 
+    profiles = {
+        participant: analyze_participant(participant_messages)
+        for participant, participant_messages in sorted(messages_by_sender.items())
+    }
+
     with transaction.atomic():
         chat_import = ChatImport.objects.create(
-            user=request.user, original_filename=Path(uploaded_file.name).name
+            user=request.user,
+            original_filename=Path(uploaded_file.name).name,
+            consent_confirmed=serializer.validated_data["consent"],
+            consent_confirmed_at=timezone.now(),
         )
 
-        Personas = []
-
-        for participant, participant_messages in sorted(messages_by_sender.items()):
-            profile = analyze_participant(participant_messages)
-            persona = Persona.objects.create(
+        personas = [
+            Persona.objects.create(
                 chat_import=chat_import,
                 participant_name=participant,
                 personality_data=profile,
             )
-            Personas.append(persona)
+            for participant, profile in profiles.items()
+        ]
 
     return Response(
         {
@@ -193,11 +153,14 @@ def upload_chat(request):
             "message_count": len(messages),
             "personas": [
                 {"id": persona.id, "participant_name": persona.participant_name}
-                for persona in Personas
+                for persona in personas
             ],
         },
         status=status.HTTP_201_CREATED,
     )
+
+
+upload_chat.cls.throttle_scope = "upload"
 
 
 def save_message_embedding(message_id, content, persona_id):
@@ -219,6 +182,16 @@ def chat_view(request):
 
     # checking ownership of persona to the current user
     persona = get_object_or_404(Persona, id=persona_id, chat_import__user=request.user)
+    expected_version = persona.conversation_version
+
+    try:
+        reserve_daily_chat_quota(request.user.pk)
+    except OperationalError:
+        logger.exception("Failed to reserve daily chat quota")
+        return Response(
+            {"error": "Unable to reserve chat quota. Please try again."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
     persona_profile = persona.personality_data
 
@@ -247,22 +220,39 @@ def chat_view(request):
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    # save conversation to django db
     with transaction.atomic():
+        updated = Persona.objects.filter(
+            id=persona.id,
+            chat_import__user=request.user,
+            conversation_version=expected_version,
+        ).update(conversation_version=F("conversation_version") + 1)
+
+        if updated == 0:
+            return Response(
+                {
+                    "error": (
+                        "The conversation has changed. " "Please refresh and try again."
+                    )
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
         saved_user_message = ChatMessage.objects.create(
             persona=persona, role="user", content=user_message
         )
+
         ChatMessage.objects.create(persona=persona, role="assistant", content=reply)
 
-        # schedule embedding after database commits
-        transaction.on_commit(
-            lambda: save_message_embedding(
-                saved_user_message.id, saved_user_message.content, persona.id
-            )
+    transaction.on_commit(
+        lambda: save_message_embedding(
+            saved_user_message.id, saved_user_message.content, persona.id
         )
+    )
 
-    # return response
     return Response({"persona_id": persona.id, "reply": reply})
+
+
+chat_view.cls.throttle_scope = "chat"
 
 
 @api_view(["DELETE"])
@@ -331,16 +321,28 @@ def clear_persona_history(request, persona_id):
     persona = get_object_or_404(Persona, id=persona_id, chat_import__user=request.user)
 
     try:
-        delete_persona_memories(persona.id)
+        with transaction.atomic():
+
+            updated = Persona.objects.filter(id=persona.id).update(
+                conversation_version=F("conversation_version") + 1
+            )
+
+            if updated == 0:
+                return Response(
+                    {"error": "Persona no longer exists."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            delete_persona_memories(persona.id)
+
+            persona.messages.all().delete()
 
     except Exception:
-        logger.exception("Failed to clear memories for persona %s", persona.id)
+        logger.exception("Failed to clear history for persona %s", persona.id)
 
         return Response(
             {"error": "Unable to clear persona memories."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
-
-    persona.messages.all().delete()
 
     return Response(status=status.HTTP_204_NO_CONTENT)

@@ -2,15 +2,18 @@ from django.contrib.auth import authenticate, login, logout
 from django.views.decorators.csrf import ensure_csrf_cookie, csrf_protect
 
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+
+from config.throttles import IPScopedRateThrottle
 
 from .serializers import RegisterSerializer
 
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([IPScopedRateThrottle])
 @csrf_protect
 def Register_view(request):
     serializer = RegisterSerializer(data=request.data)
@@ -24,8 +27,12 @@ def Register_view(request):
     )
 
 
+Register_view.cls.throttle_scope = "register"
+
+
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([IPScopedRateThrottle])
 @csrf_protect
 def Login_view(request):
     username = request.data.get("username")
@@ -42,6 +49,9 @@ def Login_view(request):
     login(request, user)
 
     return Response({"message": "login successful", "username": user.username})
+
+
+Login_view.cls.throttle_scope = "login"
 
 
 @api_view(["POST"])

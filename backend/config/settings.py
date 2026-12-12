@@ -123,6 +123,17 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+CHAT_DAILY_USER_LIMIT = int(os.getenv("CHAT_DAILY_USER_LIMIT", "20"))
+CHAT_DAILY_APP_LIMIT = int(os.getenv("CHAT_DAILY_APP_LIMIT", "100"))
+
+# Keep MVP throttling state in this Django process.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "chatpersona-throttling",
+    }
+}
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -150,4 +161,15 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "register": "5/hour",
+        "login": "10/minute",
+        "chat": "3/minute",
+        "upload": "5/hour",
+    },
+    # Ignore client-supplied forwarding headers unless a trusted proxy is configured.
+    "NUM_PROXIES": 0,
 }

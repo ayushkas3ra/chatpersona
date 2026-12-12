@@ -57,20 +57,6 @@
   overflow-wrap: anywhere;
 }
 
-.upload-consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.upload-consent input {
-  accent-color: #2563eb;
-  flex-shrink: 0;
-  margin-top: 4px;
-}
-
 .upload-container button[type='submit'] {
   padding: 12px;
   background-color: #2563eb;
