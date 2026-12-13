@@ -33,10 +33,9 @@ Install Python, Node.js/npm and Ollama. This project was checked in an environme
 
 ## Ollama models
 
-The embedding model is fixed in the backend as `nomic-embed-text`. Chat generation uses the model tag set in `OLLAMA_MODEL`; the source does not define a default. The recommended chat model is `qwen3:1.7b`. `llama3.2:3b` is an optional alternative:
+Chat generation uses the model tag set in `OLLAMA_MODEL`; the source does not define a default. The recommended chat model is `qwen3:1.7b`. `llama3.2:3b` is an optional alternative:
 
 ```powershell
-ollama pull nomic-embed-text
 ollama pull qwen3:1.7b
 ```
 
@@ -47,6 +46,37 @@ ollama pull llama3.2:3b
 ```
 
 Start the Ollama application/service before using chat features. If it is not already running, `ollama serve` starts it. To use another chat model, pull that model and set `OLLAMA_MODEL` to its exact Ollama tag.
+
+## Semantic Memory
+
+ChatPersona uses FastEmbed and ChromaDB for local semantic memory retrieval.
+
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+- Embedding dimensions: 384
+- Runtime: ONNX Runtime
+- Vector database: ChromaDB
+- Model initialization: Lazy and cached per process
+
+The embedding model is downloaded automatically on first use if it is not already cached. Subsequent inference runs locally without requiring Ollama or an external embedding API.
+
+### Rebuilding Embeddings
+
+To regenerate embeddings from existing user messages, stop the application, back up the databases and run the following command from the backend directory:
+
+`python manage.py rebuild_embeddings`
+
+The command uses deterministic IDs and upserts, allowing it to be rerun without creating duplicate records.
+
+Legacy nomic-embed-text embeddings are stored separately and are not used for retrieval.
+
+### Limitations
+
+- The embedding model is primarily English-focused and may perform poorly with multilingual or Hinglish conversations.
+- Each backend worker maintains its own cached model instance.
+- Production memory requirements depend on workload and concurrency.
+- Rebuilding embeddings does not automatically remove orphaned vectors.
+
+Ollama remains the current text generation provider.
 
 ## Backend setup
 
