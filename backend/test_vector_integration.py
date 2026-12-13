@@ -22,6 +22,11 @@ class VectorMemoryIntegrationTest(TestCase):
     def setUp(self):
         self.client = chromadb.EphemeralClient()
 
+        client_patcher = patch("vector_memory.client", self.client)
+
+        client_patcher.start()
+        self.addCleanup(client_patcher.stop)
+
         self.collection = self.client.create_collection(
             name=f"test_memories_{uuid4().hex}"
         )
