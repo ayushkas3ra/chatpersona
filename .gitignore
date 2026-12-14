@@ -30,3 +30,6 @@ node_modules/
 dist/
 build/
 .vite/
+
+/backend/staticfiles/
+

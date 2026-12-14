@@ -122,6 +122,33 @@ Environment variables:
 The provider interface supports future extensions
 without modifying the response generator.
 
+## Production Configuration
+
+ChatPersona supports environment-based configuration
+for local development and production deployments.
+
+Production components:
+
+- Gunicorn WSGI server
+- WhiteNoise static file serving
+- Secure session and CSRF cookies
+- Configurable allowed hosts and trusted origins
+- Configurable SQLite and ChromaDB storage paths
+
+Production requirements:
+
+- DJANGO_DEBUG=False
+- Strong DJANGO_SECRET_KEY
+- Correct allowed hosts and trusted origins
+- Persistent database storage
+- HTTPS-enabled hosting
+
+HTTPS redirection, HSTS and trusted proxy configuration
+must be finalized according to the hosting environment.
+
+Production email delivery and hosted LLM inference
+are not yet configured.
+
 ## Run the application
 
 In one terminal, from `backend/`:
