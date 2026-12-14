@@ -2,11 +2,11 @@
   width: 100%;
   max-width: 480px;
   padding: 24px;
-  box-sizing: border-box;
-  background-color: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #334155;
-  border-radius: 12px;
+  background: #fff;
+  color: #172126;
+  border: 1px solid #e1e5e8;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgb(22 42 51 / 6%);
 }
 
 .upload-container h2 {
@@ -15,7 +15,7 @@
 }
 
 .upload-container > p {
-  color: #94a3b8;
+  color: #5f6b72;
   font-size: 14px;
 }
 
@@ -25,20 +25,35 @@
   gap: 16px;
 }
 
+.upload-container form > label {
+  color: #26363d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.upload-container form > label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.upload-container input[type='checkbox'] {
+  flex: 0 0 auto;
+  accent-color: #008069;
+}
+
 .upload-container input[type='file'] {
   width: 100%;
   padding: 12px;
-  box-sizing: border-box;
-  background-color: #0f172a;
-  color: #94a3b8;
-  border: 1px dashed #475569;
+  color: #46565e;
+  border: 1px dashed #aab8bd;
   border-radius: 8px;
   font-size: 14px;
 }
 
 .upload-container input::file-selector-button {
-  background-color: #334155;
-  color: #f8fafc;
+  background-color: #e8f4ef;
+  color: #006d5a;
   border: none;
   border-radius: 6px;
   padding: 8px 12px;
@@ -47,33 +62,33 @@
 }
 
 .upload-container input::file-selector-button:hover {
-  background-color: #475569;
+  background-color: #d7eee4;
 }
 
 .selected-file {
   margin: 0;
   font-size: 13px;
-  color: #94a3b8;
+  color: #52616b;
   overflow-wrap: anywhere;
 }
 
 .upload-container button[type='submit'] {
   padding: 12px;
-  background-color: #2563eb;
+  background-color: #008069;
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: 24px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .upload-container button[type='submit']:hover:not(:disabled) {
-  background-color: #1d4ed8;
+  background-color: #006d5a;
 }
 
 .upload-container button:disabled {
-  opacity: 0.5;
+  opacity: 0.58;
   cursor: not-allowed;
 }
 
@@ -86,29 +101,30 @@
 }
 
 .upload-error {
-  background-color: #450a0a;
-  color: #fca5a5;
+  background-color: #fff0ef;
+  color: #8e2424;
 }
 
 .upload-success {
-  background-color: #052e16;
-  color: #86efac;
+  background-color: #e8f4ef;
+  color: #145a43;
 }
 
 .upload-container .upload-disclaimer {
   font-size: 12px;
   line-height: 1.6;
   margin-bottom: 0;
+  color: #52616b;
 }
 
 .upload-container input:focus-visible,
 .upload-container button:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid #008069;
   outline-offset: 3px;
 }
 
 @media (max-width: 480px) {
   .upload-container {
-    padding: 16px;
+    padding: 18px;
   }
 }
