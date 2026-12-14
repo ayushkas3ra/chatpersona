@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Landing from './pages/Landing'
 
 import { getCurrentUser, logout } from './services/authApi'
 
@@ -18,7 +19,7 @@ export default function App() {
 
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [authPage, setAuthPage] = useState('login')
+  const [authPage, setAuthPage] = useState('landing')
   const [successMessage, setSuccessMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -140,6 +141,12 @@ export default function App() {
     setAuthPage('register')
   }
 
+  function showLoginPage() {
+    setSuccessMessage('')
+    setError('')
+    setAuthPage('login')
+  }
+
   function showLogin(message = '') {
     setSuccessMessage(message)
     setAuthPage('login')
@@ -197,6 +204,10 @@ export default function App() {
   }
 
   if (!user) {
+    if (authPage === 'landing') {
+      return <Landing onContinue={showLoginPage} />
+    }
+
     if (authPage === 'register') {
       return <Register onSwitchToLogin={showLogin} />
     }
