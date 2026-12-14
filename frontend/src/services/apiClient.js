@@ -31,7 +31,7 @@ export async function apiRequest(endpoint, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
   const headers = new Headers(options.headers)
 
-  if (!['GET', 'Head', 'OPTIONS', 'TRACE'].includes(method)) {
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
     const csrfToken = getCsrfToken()
     if (csrfToken) {
       headers.set('X-CSRFToken', csrfToken)
