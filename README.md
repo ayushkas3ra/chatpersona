@@ -107,6 +107,21 @@ python manage.py check
 python manage.py migrate
 ```
 
+## LLM Configuration
+
+ChatPersona separates text generation from its core
+application logic through `llm_client.py`.
+
+Current supported provider: Ollama.
+
+Environment variables:
+
+- LLM_PROVIDER=ollama
+- OLLAMA_MODEL=qwen3:1.7b
+
+The provider interface supports future extensions
+without modifying the response generator.
+
 ## Run the application
 
 In one terminal, from `backend/`:

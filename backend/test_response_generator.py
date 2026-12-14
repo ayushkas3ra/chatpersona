@@ -120,3 +120,29 @@ class GenerateResponseTests(unittest.TestCase):
 
         with self.assertRaises(RuntimeError):
             generate_persona_response(**self.arguments)
+
+    @patch("response_generator.generate_completion")
+    @patch("response_generator.search_semantic_memory")
+    def test_passes_complete_context_to_provider(self, mock_search, mock_generate):
+        mock_search.return_value = ["I enjoy programming"]
+        mock_generate.return_value = "  Hello there!  "
+
+        self.arguments["personality_profile"] = {"average_words_per_message": 5}
+
+        self.arguments["history"] = [
+            {"role": "user", "content": "Hey"},
+            {"role": "assistant", "content": "Hi"},
+        ]
+
+        result = generate_persona_response(**self.arguments)
+
+        expected_messages = build_messages(
+            user_message=self.arguments["user_message"],
+            personality_profile=self.arguments["personality_profile"],
+            history=self.arguments["history"],
+            relevant_memories=["I enjoy programming"],
+        )
+
+        mock_generate.assert_called_once_with(expected_messages)
+
+        self.assertEqual(result, "Hello there!")
