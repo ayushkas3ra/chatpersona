@@ -26,3 +26,22 @@ class GenerateCompletionTests(unittest.TestCase):
             generate_completion([])
 
         mock_chat.assert_called_once()
+
+    @patch("llm_client.LLM_PROVIDER", "ollama")
+    @patch("llm_client.generate_ollama_completion")
+    def test_selects_ollama_provider(self, mock_generate):
+        messages = [{"role": "user", "content": "Hello"}]
+        mock_generate.return_value = "Hello there"
+
+        result = generate_completion(messages)
+
+        self.assertEqual(result, "Hello there")
+        mock_generate.assert_called_once_with(messages)
+
+    @patch("llm_client.LLM_PROVIDER", "invalid")
+    @patch("llm_client.chat")
+    def test_rejects_unsupported_provider(self, mock_chat):
+        with self.assertRaisesRegex(ValueError, "Unsupported LLM provider"):
+            generate_completion([])
+
+        mock_chat.assert_not_called()
