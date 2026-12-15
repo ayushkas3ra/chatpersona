@@ -53,6 +53,19 @@ jobs:
 
           grep -q 'id="root"' /tmp/chatpersona.html
 
+      - name: Measure idle container memory
+        run: |
+          docker stats --no-stream chatpersona-ci
+
+      - name: Verify FastEmbed inference
+        run: |
+          docker exec chatpersona-ci python manage.py shell -c \
+            "from vector_memory import get_embedding; vector = get_embedding('Hello world'); assert len(vector) == 384; print('Embedding dimensions:', len(vector))"
+
+      - name: Measure container memory after embedding
+        run: |
+          docker stats --no-stream chatpersona-ci
+
       - name: Show container logs
         if: always()
         run: docker logs chatpersona-ci || true
