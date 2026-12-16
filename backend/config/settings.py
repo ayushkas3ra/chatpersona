@@ -27,8 +27,6 @@ DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# ALLOWED_HOSTS = []
-
 
 def env_list(name, default=""):
     return [
@@ -49,6 +47,17 @@ SESSION_COOKIE_HTTPONLY = True
 
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+
+SECURE_SSL_REDIRECT = os.getenv("DJANGO_SECURE_SSL_REDIRECT", "False").lower() == "true"
+
+SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_SECURE_HSTS_SECONDS", "0"))
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+X_FRAME_OPTIONS = "DENY"
 
 
 # Application definition
@@ -98,9 +107,6 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 
-# Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -146,12 +152,19 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.1/howto/static-files/
-
-# STATIC_URL = "static/"
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+
+STATICFILES_DIRS = (
+    [
+        ("frontend", FRONTEND_DIST),
+    ]
+    if FRONTEND_DIST.is_dir()
+    else []
+)
+
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
@@ -173,15 +186,6 @@ CACHES = {
 }
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-# MAILERS = {
-#     "default": {
-#         "BACKEND": "django.core.mail.backends.console.EmailBackend",
-#     },
-# }
-
 MAILERS = {
     "default": {
         "BACKEND": (
@@ -192,15 +196,6 @@ MAILERS = {
     },
 }
 
-# CORS_ALLOWED_ORIGINS = [
-#     "http://localhost:5173",
-#     "http://127.0.0.1:5173",
-# ]
-
-# CSRF_TRUSTED_ORIGINS = [
-#     "http://localhost:5173",
-#     "http://127.0.0.1:5173",
-# ]
 
 LOCAL_FRONTEND_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173" if DEBUG else ""
 

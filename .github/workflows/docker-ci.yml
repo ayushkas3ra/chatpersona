@@ -1,0 +1,83 @@
+name: Docker CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/production-deployment
+    paths:
+      - '.github/workflows/docker-ci.yml'
+      - 'Dockerfile'
+      - 'entrypoint.sh'
+      - '.dockerignore'
+
+permissions:
+  contents: read
+
+jobs:
+  docker-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t chatpersona:ci .
+
+      - name: Start container
+        run: |
+          docker run -d \
+            --name chatpersona-ci \
+            --memory=512m \
+            --memory-swap=512m \
+            --cpus=1 \
+            -p 127.0.0.1:8000:8000 \
+            -e DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
+            -e DJANGO_DEBUG=False \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+            -e SQLITE_DB_PATH=/var/data/db.sqlite3 \
+            -e CHROMA_DB_PATH=/var/data/chroma_db \
+            -e FASTEMBED_CACHE_PATH=/var/data/fastembed_cache \
+            -e LLM_PROVIDER=ollama \
+            chatpersona:ci
+
+      - name: Verify application startup
+        run: |
+          curl --fail --silent --show-error \
+            --retry 30 \
+            --retry-delay 3 \
+            --retry-all-errors \
+            --max-time 5 \
+            --retry-max-time 120 \
+            http://127.0.0.1:8000/ \
+            --output /tmp/chatpersona.html
+
+          grep -q 'id="root"' /tmp/chatpersona.html
+
+      - name: Measure idle container memory
+        run: |
+          docker stats --no-stream chatpersona-ci
+
+      - name: Verify FastEmbed inference
+        run: |
+          docker exec chatpersona-ci python manage.py shell -c \
+            "from vector_memory import get_embedding; vector = get_embedding('Hello world'); assert len(vector) == 384; print('Embedding dimensions:', len(vector))"
+
+      - name: Measure container memory after embedding
+        run: |
+          docker stats --no-stream chatpersona-ci
+
+      - name: Measure peak container memory
+        run: |
+          docker exec chatpersona-ci python -c \
+            "from pathlib import Path; print('Peak memory (MiB):', round(int(Path('/sys/fs/cgroup/memory.peak').read_text()) / 1024**2, 2))"
+
+      - name: Show container logs
+        if: always()
+        run: docker logs chatpersona-ci || true
+
+      - name: Clean up container
+        if: always()
+        run: docker rm -f chatpersona-ci || true
