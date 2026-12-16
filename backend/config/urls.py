@@ -17,11 +17,12 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path, include
-from .views import frontend_view
+from .views import frontend_view, health_view
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("chat.urls")),
     path("api/auth/", include("accounts.urls")),
     path("", frontend_view, name="frontend"),
+    path("health/", health_view, name="health"),
 ]
