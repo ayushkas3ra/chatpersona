@@ -27,7 +27,8 @@ class DailyChatQuotaTests(APITransactionTestCase):
         self.user, self.persona, self.client = self.create_chat("first-user")
         self.clock = self.enterContext(
             patch(
-                "chat.quotas.timezone.now", return_value=datetime(2026, 12, 11, 12, tzinfo=UTC)
+                "chat.quotas.timezone.now",
+                return_value=datetime(2026, 12, 11, 12, tzinfo=UTC),
             )
         )
         self.day = self.clock.return_value.date()
@@ -41,8 +42,12 @@ class DailyChatQuotaTests(APITransactionTestCase):
 
     def create_chat(self, username):
         user = get_user_model().objects.create_user(username=username)
-        chat_import = ChatImport.objects.create(user=user, original_filename="sample.txt")
-        persona = Persona.objects.create(chat_import=chat_import, participant_name="Alex")
+        chat_import = ChatImport.objects.create(
+            user=user, original_filename="sample.txt"
+        )
+        persona = Persona.objects.create(
+            chat_import=chat_import, participant_name="Alex"
+        )
         client = APIClient()
         client.force_authenticate(user=user)
         return user, persona, client
@@ -62,7 +67,9 @@ class DailyChatQuotaTests(APITransactionTestCase):
     def assert_usage(self, user_count, app_count, *, user=None, day=None):
         day = day or self.day
         self.assertEqual(
-            UserDailyChatUsage.objects.get(user=user or self.user, day=day).request_count,
+            UserDailyChatUsage.objects.get(
+                user=user or self.user, day=day
+            ).request_count,
             user_count,
         )
         self.assertEqual(
@@ -74,11 +81,14 @@ class DailyChatQuotaTests(APITransactionTestCase):
         self.generate.assert_not_called()
         self.assertFalse(ChatMessage.objects.exists())
 
+    @override_settings(CHAT_DAILY_USER_LIMIT=20, CHAT_DAILY_APP_LIMIT=100)
     def test_user_limit_applies_across_personas(self):
         second_persona = Persona.objects.create(
             chat_import=self.persona.chat_import, participant_name="Sam"
         )
-        UserDailyChatUsage.objects.create(user=self.user, day=self.day, request_count=19)
+        UserDailyChatUsage.objects.create(
+            user=self.user, day=self.day, request_count=19
+        )
         ApplicationDailyChatUsage.objects.create(day=self.day, request_count=19)
 
         self.assertEqual(self.post_chat().status_code, 200)
@@ -89,6 +99,7 @@ class DailyChatQuotaTests(APITransactionTestCase):
         self.generate.assert_called_once()
         self.assertEqual(ChatMessage.objects.count(), 2)
 
+    @override_settings(CHAT_DAILY_USER_LIMIT=20, CHAT_DAILY_APP_LIMIT=100)
     def test_application_limit_rolls_back_existing_and_new_user_reservations(self):
         other_user, other_persona, other_client = self.create_chat("second-user")
         ApplicationDailyChatUsage.objects.create(day=self.day, request_count=99)
@@ -103,7 +114,7 @@ class DailyChatQuotaTests(APITransactionTestCase):
         self.generate.assert_called_once()
         self.assertEqual(ChatMessage.objects.count(), 2)
 
-    @override_settings(CHAT_DAILY_USER_LIMIT=1)
+    @override_settings(CHAT_DAILY_USER_LIMIT=1, CHAT_DAILY_APP_LIMIT=100)
     def test_users_have_independent_daily_counts(self):
         other_user, other_persona, other_client = self.create_chat("second-user")
 
@@ -127,7 +138,7 @@ class DailyChatQuotaTests(APITransactionTestCase):
         self.assert_usage(1, 1)
         self.assert_usage(1, 1, day=self.day + timedelta(days=1))
 
-    @override_settings(CHAT_DAILY_USER_LIMIT=1)
+    @override_settings(CHAT_DAILY_USER_LIMIT=1, CHAT_DAILY_APP_LIMIT=100)
     def test_failed_inference_consumes_both_quotas(self):
         self.generate.side_effect = RuntimeError("Inference unavailable")
         with self.assertLogs("chat.views", level="ERROR"):
