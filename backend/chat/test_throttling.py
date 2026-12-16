@@ -63,7 +63,7 @@ class EndpointThrottleTests(TestCase):
     def test_registration_is_ip_scoped_and_ignores_forwarded_ips(self):
         existing_user = User.objects.create_user(username="existing")
 
-        for request_number in range(5):
+        for request_number in range(1):
             response = self.client.post(
                 "/api/auth/register/",
                 {
@@ -217,7 +217,7 @@ class EndpointThrottleTests(TestCase):
         with patch.object(
             SimpleRateThrottle, "timer", side_effect=lambda: current_time[0]
         ):
-            for request_number in range(5):
+            for request_number in range(1):
                 response = self.client.post(
                     "/api/auth/register/",
                     {

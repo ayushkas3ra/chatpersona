@@ -214,12 +214,12 @@ External inference requires an eligible provider account, appropriate usage perm
 
 | Operation                    | Default limit           |
 | ---------------------------- | ----------------------- |
-| Registration                 | 5 requests/hour/IP      |
+| Registration                 | 1 request/hour/IP       |
 | Login                        | 10 requests/minute/IP   |
 | Chat                         | 10 requests/minute/user |
 | Upload                       | 5 requests/hour/user    |
-| Daily user chat quota        | 20 requests             |
-| Daily application chat quota | 100 requests            |
+| Daily user chat quota        | 100 requests            |
+| Daily application chat quota | 1000 requests           |
 
 Daily quotas are configurable through `CHAT_DAILY_USER_LIMIT` and `CHAT_DAILY_APP_LIMIT`.
 

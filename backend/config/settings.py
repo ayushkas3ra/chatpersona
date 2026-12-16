@@ -174,8 +174,8 @@ STORAGES = {
     },
 }
 
-CHAT_DAILY_USER_LIMIT = int(os.getenv("CHAT_DAILY_USER_LIMIT", "20"))
-CHAT_DAILY_APP_LIMIT = int(os.getenv("CHAT_DAILY_APP_LIMIT", "100"))
+CHAT_DAILY_USER_LIMIT = int(os.getenv("CHAT_DAILY_USER_LIMIT", "100"))
+CHAT_DAILY_APP_LIMIT = int(os.getenv("CHAT_DAILY_APP_LIMIT", "1000"))
 
 # Keep MVP throttling state in this Django process.
 CACHES = {
@@ -220,7 +220,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.ScopedRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
-        "register": "5/hour",
+        "register": "1/hour",
         "login": "10/minute",
         "chat": "10/minute",
         "upload": "5/hour",
