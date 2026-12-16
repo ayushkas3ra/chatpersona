@@ -222,7 +222,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "register": "5/hour",
         "login": "10/minute",
-        "chat": "3/minute",
+        "chat": "10/minute",
         "upload": "5/hour",
     },
     # Ignore client-supplied forwarding headers unless a trusted proxy is configured.
