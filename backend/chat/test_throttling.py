@@ -96,7 +96,9 @@ class EndpointThrottleTests(TestCase):
         self.assertEqual(response.status_code, 201)
 
     def test_login_limit_uses_ip_after_authentication_and_has_separate_scope(self):
-        User.objects.create_user(username="login-user", password="StrongTestPassword123!")
+        User.objects.create_user(
+            username="login-user", password="StrongTestPassword123!"
+        )
 
         for _ in range(10):
             response = self.client.post(
@@ -125,7 +127,10 @@ class EndpointThrottleTests(TestCase):
 
         response = self.client.post(
             "/api/auth/register/",
-            {"username": "login-scope-independent", "password": "StrongTestPassword123!"},
+            {
+                "username": "login-scope-independent",
+                "password": "StrongTestPassword123!",
+            },
             format="json",
             REMOTE_ADDR="192.0.2.20",
         )
@@ -136,8 +141,10 @@ class EndpointThrottleTests(TestCase):
         self.client.force_login(user)
         persona = self.create_persona(user)
 
-        with patch("chat.views.generate_persona_response", return_value="Hi!") as generate:
-            for _ in range(3):
+        with patch(
+            "chat.views.generate_persona_response", return_value="Hi!"
+        ) as generate:
+            for _ in range(10):
                 response = self.post_chat(
                     self.client, persona, remote_addr="192.0.2.30"
                 )
@@ -146,8 +153,8 @@ class EndpointThrottleTests(TestCase):
             response = self.post_chat(self.client, persona)
 
         self.assert_throttled(response)
-        self.assertEqual(generate.call_count, 3)
-        self.assertEqual(ChatMessage.objects.filter(persona=persona).count(), 6)
+        self.assertEqual(generate.call_count, 10)
+        self.assertEqual(ChatMessage.objects.filter(persona=persona).count(), 20)
 
         response = self.post_upload(self.client)
         self.assertEqual(response.status_code, 201)
@@ -164,11 +171,17 @@ class EndpointThrottleTests(TestCase):
         second_client.force_login(second_user)
 
         with patch("chat.views.generate_persona_response", return_value="Hi!"):
-            for _ in range(3):
-                self.assertEqual(self.post_chat(first_client, first_persona).status_code, 200)
+            for _ in range(10):
+                self.assertEqual(
+                    self.post_chat(first_client, first_persona).status_code,
+                    200,
+                )
 
             self.assert_throttled(self.post_chat(first_client, first_persona))
-            self.assertEqual(self.post_chat(second_client, second_persona).status_code, 200)
+            self.assertEqual(
+                self.post_chat(second_client, second_persona).status_code,
+                200,
+            )
 
     def test_upload_limit_rejects_without_creating_records_and_is_user_scoped(self):
         first_user = User.objects.create_user(username="upload-user")
@@ -182,9 +195,7 @@ class EndpointThrottleTests(TestCase):
             response = self.post_upload(first_client)
             self.assertEqual(response.status_code, 201)
 
-        self.assert_throttled(
-            self.post_upload(first_client, remote_addr="192.0.2.40")
-        )
+        self.assert_throttled(self.post_upload(first_client, remote_addr="192.0.2.40"))
         self.assertEqual(ChatImport.objects.count(), 5)
 
         response = self.post_upload(second_client)

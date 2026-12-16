@@ -22,22 +22,22 @@ These simulations do not represent the actual participants.
 
 ## Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | React, JavaScript, Vite, CSS |
-| Backend | Python, Django, Django REST Framework |
-| Authentication | Django sessions |
-| Database | SQLite |
-| Vector database | ChromaDB |
-| Embeddings | FastEmbed, ONNX Runtime |
-| Embedding model | all-MiniLM-L6-v2 |
-| Local inference | Ollama |
-| Hosted inference | OpenAI-compatible API adapter using HTTPX |
-| Production server | Gunicorn |
-| Static files | WhiteNoise |
-| Containerization | Docker |
-| CI/CD | GitHub Actions |
-| Hosting | Railway |
+| Layer             | Technology                                |
+| ----------------- | ----------------------------------------- |
+| Frontend          | React, JavaScript, Vite, CSS              |
+| Backend           | Python, Django, Django REST Framework     |
+| Authentication    | Django sessions                           |
+| Database          | SQLite                                    |
+| Vector database   | ChromaDB                                  |
+| Embeddings        | FastEmbed, ONNX Runtime                   |
+| Embedding model   | all-MiniLM-L6-v2                          |
+| Local inference   | Ollama                                    |
+| Hosted inference  | OpenAI-compatible API adapter using HTTPX |
+| Production server | Gunicorn                                  |
+| Static files      | WhiteNoise                                |
+| Containerization  | Docker                                    |
+| CI/CD             | GitHub Actions                            |
+| Hosting           | Railway                                   |
 
 ## Architecture
 
@@ -193,33 +193,33 @@ External inference requires an eligible provider account, appropriate usage perm
 
 ## API Overview
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health/` | Application readiness |
-| GET | `/api/auth/csrf/` | CSRF initialization |
-| POST | `/api/auth/register/` | Register account |
-| POST | `/api/auth/login/` | Authenticate |
-| POST | `/api/auth/logout/` | End session |
-| GET | `/api/auth/me/` | Current user |
-| POST | `/api/uploads/` | Import conversation |
-| GET | `/api/imports/` | List imports |
-| GET | `/api/personas/` | List personas |
-| GET | `/api/history/` | Retrieve chat history |
-| POST | `/api/chat/` | Generate response |
-| DELETE | `/api/personas/<id>/` | Delete persona |
-| DELETE | `/api/imports/<id>/` | Delete import |
-| DELETE | `/api/personas/<id>/history/` | Clear conversation |
+| Method | Endpoint                      | Purpose               |
+| ------ | ----------------------------- | --------------------- |
+| GET    | `/health/`                    | Application readiness |
+| GET    | `/api/auth/csrf/`             | CSRF initialization   |
+| POST   | `/api/auth/register/`         | Register account      |
+| POST   | `/api/auth/login/`            | Authenticate          |
+| POST   | `/api/auth/logout/`           | End session           |
+| GET    | `/api/auth/me/`               | Current user          |
+| POST   | `/api/uploads/`               | Import conversation   |
+| GET    | `/api/imports/`               | List imports          |
+| GET    | `/api/personas/`              | List personas         |
+| GET    | `/api/history/`               | Retrieve chat history |
+| POST   | `/api/chat/`                  | Generate response     |
+| DELETE | `/api/personas/<id>/`         | Delete persona        |
+| DELETE | `/api/imports/<id>/`          | Delete import         |
+| DELETE | `/api/personas/<id>/history/` | Clear conversation    |
 
 ## Rate Limiting and Quotas
 
-| Operation | Default limit |
-|---|---|
-| Registration | 5 requests/hour/IP |
-| Login | 10 requests/minute/IP |
-| Chat | 3 requests/minute/user |
-| Upload | 5 requests/hour/user |
-| Daily user chat quota | 20 requests |
-| Daily application chat quota | 100 requests |
+| Operation                    | Default limit           |
+| ---------------------------- | ----------------------- |
+| Registration                 | 5 requests/hour/IP      |
+| Login                        | 10 requests/minute/IP   |
+| Chat                         | 10 requests/minute/user |
+| Upload                       | 5 requests/hour/user    |
+| Daily user chat quota        | 20 requests             |
+| Daily application chat quota | 100 requests            |
 
 Daily quotas are configurable through `CHAT_DAILY_USER_LIMIT` and `CHAT_DAILY_APP_LIMIT`.
 
@@ -259,10 +259,10 @@ See `backend/.env.example` for configuration options.
 
 The Railway deployment uses a volume mounted at `/var/data`.
 
-| Component | Path |
-|---|---|
-| SQLite | `/var/data/db.sqlite3` |
-| ChromaDB | `/var/data/chroma_db` |
+| Component       | Path                        |
+| --------------- | --------------------------- |
+| SQLite          | `/var/data/db.sqlite3`      |
+| ChromaDB        | `/var/data/chroma_db`       |
 | FastEmbed cache | `/var/data/fastembed_cache` |
 
 Persisting the embedding cache avoids downloading the model again after container replacement.
